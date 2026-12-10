@@ -15,6 +15,7 @@ import time
 from pathlib import Path
 
 import numpy as np
+from numba import njit, prange
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SSR_ROOT = REPO_ROOT / "external" / "SSR"
@@ -364,6 +365,142 @@ def index_score_vector(query: SparseTokenEmbeddings, index, n_docs: int) -> np.n
     return out
 
 
+@njit(parallel=True, cache=False)
+def _exact_maxsim_query(
+    doc_idx: np.ndarray,
+    token_idx: np.ndarray,
+    values: np.ndarray,
+    offsets: np.ndarray,
+    latent_row: np.ndarray,
+    q_indices: np.ndarray,
+    q_values: np.ndarray,
+    max_tokens: int,
+    scores: np.ndarray,
+) -> None:
+    """Merge each query token's latent lists and max the per-token sums."""
+    n_qt = q_indices.shape[0]
+    width = q_indices.shape[1]
+    n_docs = scores.shape[0]
+    partial = np.zeros((n_qt, n_docs), dtype=np.float32)
+    for qt in prange(n_qt):
+        acc = np.zeros(max_tokens, dtype=np.float32)
+        stamp = np.zeros(max_tokens, dtype=np.int32)
+        touched = np.empty(max_tokens, dtype=np.int32)
+        ptrs = np.empty(width, dtype=np.int64)
+        ends = np.empty(width, dtype=np.int64)
+        weights = np.empty(width, dtype=np.float32)
+        n_active = 0
+        for slot in range(width):
+            latent = int(q_indices[qt, slot])
+            weight = np.float32(q_values[qt, slot])
+            if latent < 0 or weight == 0.0 or latent >= latent_row.shape[0]:
+                continue
+            row = int(latent_row[latent])
+            if row < 0:
+                continue
+            start = int(offsets[row])
+            end = int(offsets[row + 1])
+            if end <= start:
+                continue
+            ptrs[n_active] = start
+            ends[n_active] = end
+            weights[n_active] = weight
+            n_active += 1
+        if n_active == 0:
+            continue
+        generation = 1
+        current_doc = -1
+        n_touched = 0
+        while True:
+            best_doc = 2147483647
+            pending = False
+            for lane in range(n_active):
+                ptr = ptrs[lane]
+                if ptr < ends[lane]:
+                    pending = True
+                    doc = int(doc_idx[ptr])
+                    if doc < best_doc:
+                        best_doc = doc
+            if not pending:
+                break
+            if current_doc != best_doc:
+                if current_doc >= 0:
+                    best = np.float32(0.0)
+                    for touch_i in range(n_touched):
+                        tok = touched[touch_i]
+                        value = acc[tok]
+                        if value > best:
+                            best = value
+                    partial[qt, current_doc] = best
+                    n_touched = 0
+                    generation += 1
+                current_doc = best_doc
+            for lane in range(n_active):
+                ptr = ptrs[lane]
+                end = ends[lane]
+                weight = weights[lane]
+                while ptr < end and int(doc_idx[ptr]) == best_doc:
+                    tok = int(token_idx[ptr])
+                    contrib = np.float32(values[ptr]) * weight
+                    if stamp[tok] != generation:
+                        stamp[tok] = generation
+                        touched[n_touched] = tok
+                        n_touched += 1
+                        acc[tok] = contrib
+                    else:
+                        acc[tok] += contrib
+                    ptr += 1
+                ptrs[lane] = ptr
+        if current_doc >= 0:
+            best = np.float32(0.0)
+            for touch_i in range(n_touched):
+                value = acc[touched[touch_i]]
+                if value > best:
+                    best = value
+            partial[qt, current_doc] = best
+    for doc in range(n_docs):
+        total = np.float32(0.0)
+        for qt in range(n_qt):
+            total += partial[qt, doc]
+        scores[doc] = total
+
+
+def exact_maxsim_from_index(
+    query: SparseTokenEmbeddings,
+    index,
+    n_docs: int,
+    max_tokens: int,
+) -> np.ndarray:
+    """Exact token MaxSim from postings sorted by document.
+
+    Each query token opens its active latent lists. Those lists are already
+    ordered by ``doc_idx``. While the current document stays the same, products
+    add into that document token. When the document changes, the max of those
+    token sums is kept and the buffer is dropped.
+    """
+    scores = np.zeros(n_docs, dtype=np.float32)
+    if n_docs == 0 or max_tokens <= 0 or query.n_tokens == 0:
+        return scores
+    compact = index.compact
+    latent_row = index.latent_row_index
+    if latent_row is None:
+        latent_row = np.full(int(index.n_latents), -1, dtype=np.int32)
+        if compact.latent_ids.size:
+            latent_row[compact.latent_ids] = np.arange(compact.latent_ids.shape[0], dtype=np.int32)
+    _exact_maxsim_query(
+        np.ascontiguousarray(compact.doc_idx),
+        np.ascontiguousarray(compact.token_idx),
+        np.ascontiguousarray(compact.values),
+        np.ascontiguousarray(compact.offsets),
+        np.ascontiguousarray(latent_row),
+        np.ascontiguousarray(query.indices, dtype=np.int32),
+        np.ascontiguousarray(query.values, dtype=np.float32),
+        int(max_tokens),
+        scores,
+    )
+    return scores
+
+
 def exact_scores_from_postings(query: SparseTokenEmbeddings, index, n_docs: int, max_tokens: int) -> np.ndarray:
     """Sum latent products on the same document token, then max over tokens."""
     compact = index.compact
@@ -402,8 +539,16 @@ def _check_posting_exact(queries, corpus, index, max_tokens: int, n_pairs: int =
     for q_i in q_ids:
         doc_ids = rng.choice(len(corpus), size=min(5, len(corpus)), replace=False)
         posting_scores = exact_scores_from_postings(queries[q_i], index, len(corpus), max_tokens)
+        streaming_scores = exact_maxsim_from_index(
+            queries[q_i], index, len(corpus), max_tokens
+        )
         for doc_i in doc_ids:
             pair = maxsim_pair(queries[q_i], corpus[int(doc_i)])
+            if abs(pair - float(streaming_scores[int(doc_i)])) > ATOL:
+                raise SystemExit(
+                    f"posting merge diverged from maxsim_pair at query {q_i} doc {doc_i}: "
+                    f"{streaming_scores[int(doc_i)]} vs {pair}"
+                )
             if abs(pair - float(posting_scores[int(doc_i)])) > ATOL:
                 raise SystemExit(
                     f"posting exact diverged from maxsim_pair at query {q_i} doc {doc_i}: "
@@ -445,26 +590,13 @@ def summarize_rank(index_scores: np.ndarray, exact_scores: np.ndarray) -> dict[s
     }
 
 
-def score_nfcorpus(queries, corpus, corpus_ids, query_ids, relevant, device: str) -> dict:
+def score_nfcorpus(queries, corpus, corpus_ids, query_ids, relevant, device: str, index=None) -> dict:
     n_docs = len(corpus)
     n_latents = int(corpus[0].n_latents)
     max_tokens = max(row.n_tokens for row in corpus)
-    index = build_chunk_index(corpus, n_latents=n_latents, block_size=512)
+    if index is None:
+        index = build_chunk_index(corpus, n_latents=n_latents, block_size=512)
     _check_posting_exact(queries, corpus, index, max_tokens)
-
-    # Warmup, then time the library exact scorer on the first queries.
-    _ = maxsim_query_vs_documents(queries[0], corpus[:1], device=device)
-    library_times: list[float] = []
-    library_budget_s = 10 * 60
-    library_started = time.perf_counter()
-    for query in queries[:20]:
-        t0 = time.perf_counter()
-        _ = maxsim_query_vs_documents(query, corpus, device=device)
-        library_times.append(time.perf_counter() - t0)
-        if time.perf_counter() - library_started > library_budget_s:
-            break
-    per_query = float(np.mean(library_times))
-    use_library_for_all = per_query <= 120.0
 
     index_scores = np.zeros((len(queries), n_docs), dtype=np.float32)
     exact_scores = np.zeros((len(queries), n_docs), dtype=np.float32)
@@ -477,16 +609,14 @@ def score_nfcorpus(queries, corpus, corpus_ids, query_ids, relevant, device: str
             print(f"index {q_i + 1}/{len(queries)}", flush=True)
     index_seconds = time.perf_counter() - index_t0
 
-    if use_library_for_all:
-        for q_i, query in enumerate(queries):
-            exact_scores[q_i] = maxsim_query_vs_documents(query, corpus, device=device)
-        exact_backend = "maxsim_query_vs_documents"
-    else:
-        for q_i, query in enumerate(queries):
-            exact_scores[q_i] = exact_scores_from_postings(query, index, n_docs, max_tokens)
-            if q_i == 0 or (q_i + 1) % 20 == 0 or q_i + 1 == len(queries):
-                print(f"exact {q_i + 1}/{len(queries)}", flush=True)
-        exact_backend = "posting sum then max, checked against maxsim_pair"
+    _ = exact_maxsim_from_index(queries[0], index, n_docs, max_tokens)
+    exact_t0 = time.perf_counter()
+    for q_i, query in enumerate(queries):
+        exact_scores[q_i] = exact_maxsim_from_index(query, index, n_docs, max_tokens)
+        if q_i == 0 or (q_i + 1) % 20 == 0 or q_i + 1 == len(queries):
+            print(f"exact {q_i + 1}/{len(queries)}", flush=True)
+    exact_seconds = time.perf_counter() - exact_t0
+    exact_backend = "posting token merge"
 
     metrics = RetrievalMetrics(ndcg_at_k=(10,))
     arms = {
@@ -530,8 +660,7 @@ def score_nfcorpus(queries, corpus, corpus_ids, query_ids, relevant, device: str
         "gap_max": float(max(row["gap_max"] for row in rank_rows)),
         "gap_rate": _mean("gap_rate"),
         "index_ms": 1000.0 * index_seconds / max(len(queries), 1),
-        "library_exact_ms": 1000.0 * per_query,
-        "library_exact_queries_timed": len(library_times),
+        "posting_exact_ms": 1000.0 * exact_seconds / max(len(queries), 1),
         "exact_backend": exact_backend,
     }
 
@@ -600,8 +729,8 @@ def write_report(
                 f"- Fraction of those pairs with gap > {ATOL}: {stats['gap_rate']:.4f}",
                 f"- Index latency: {stats['index_ms']:.2f} ms/query over all queries",
                 (
-                    f"- Library exact latency: {stats['library_exact_ms']:.2f} ms/query "
-                    f"on {stats['library_exact_queries_timed']} queries"
+                    f"- Posting exact latency: {stats['posting_exact_ms']:.2f} ms/query "
+                    "over all queries"
                 ),
                 "",
             ]
@@ -616,12 +745,25 @@ def write_report(
         stats_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
 
 
+def publish_embeddings(cache_dir: Path, dest: Path) -> None:
+    """Copy the encoded NFCorpus codes so a later notebook can skip the encoder."""
+    dest.mkdir(parents=True, exist_ok=True)
+    for name in ("nfcorpus_queries.npz", "nfcorpus_corpus.npz"):
+        src = cache_dir / name
+        if not src.is_file():
+            raise SystemExit(f"missing embedding cache: {src}")
+        shutil.copy2(src, dest / name)
+    print(f"embeddings: {dest}", flush=True)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--stage", choices=("synthetic", "smoke", "all"), default="all")
+    parser.add_argument("--stage", choices=("synthetic", "smoke", "encode", "all"), default="all")
     parser.add_argument("--cache-dir", type=Path, default=None)
     parser.add_argument("--data-dir", type=Path, default=None)
     parser.add_argument("--device", default=None)
+    parser.add_argument("--publish-dir", type=Path, default=None)
+    parser.add_argument("--index-dir", type=Path, default=None)
     parser.add_argument(
         "--results",
         type=Path,
@@ -649,6 +791,26 @@ def main() -> None:
     import torch
 
     device = args.device or ("cuda" if torch.cuda.is_available() else "cpu")
+    if args.index_dir is not None:
+        from nfcorpus_index import load_scoring_inputs
+
+        queries, corpus, index, corpus_ids, query_ids, relevant, model_note = load_scoring_inputs(
+            args.index_dir
+        )
+        stats = score_nfcorpus(
+            queries,
+            corpus,
+            corpus_ids,
+            query_ids,
+            relevant,
+            device,
+            index=index,
+        )
+        device_name = _gpu_name(device)
+        write_report(args.results, synthetic_lines, model_note, device_name, stats)
+        print(args.results)
+        return
+
     cache_dir = (args.cache_dir or _default_cache_dir()).resolve()
     data_dir = (args.data_dir or (cache_dir / "mteb")).resolve()
     cache_dir.mkdir(parents=True, exist_ok=True)
@@ -672,6 +834,10 @@ def main() -> None:
     )
     print(model_note)
     queries, corpus = encode_split(model, split, device, cache_dir)
+    if args.publish_dir is not None:
+        publish_embeddings(cache_dir, args.publish_dir.resolve())
+    if args.stage == "encode":
+        return
     stats = score_nfcorpus(
         queries,
         corpus,

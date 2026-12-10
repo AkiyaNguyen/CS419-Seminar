@@ -165,7 +165,16 @@ def main() -> None:
         str(args.results),
     ]
     if args.stage == "all":
-        command.extend(["--device", args.device, "--cache-dir", str(args.cache_dir)])
+        command.extend(
+            [
+                "--device",
+                args.device,
+                "--cache-dir",
+                str(args.cache_dir),
+                "--publish-dir",
+                str(args.results.parent / "nfcorpus_ssr_tok"),
+            ]
+        )
     print("+", " ".join(command), flush=True)
     subprocess.check_call(command)
 
