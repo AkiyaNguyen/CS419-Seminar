@@ -1,0 +1,8 @@
+Experiments/.venv/
+Experiments/results/
+Experiments/cache/
+Experiments/notebooks/.ipynb_checkpoints/
+__pycache__/
+*.pyc
+.kaggle/
+kaggle.json
