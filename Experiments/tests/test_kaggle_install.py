@@ -33,13 +33,19 @@ def main() -> None:
             raise
     else:
         raise SystemExit("a torch downgrade was accepted")
-    if "import torchvision" not in runner.probe_code(True):
-        raise SystemExit("Kaggle probe must import torchvision")
-    if "import torchvision" in runner.probe_code(False):
+    before = runner.probe_code(True, False)
+    after = runner.probe_code(True, True)
+    if "import torchvision" not in before or "pylate" in before:
+        raise SystemExit("pre-install probe must check torchvision and must not import pylate")
+    if "from pylate.models.colbert import ColBERT" not in after:
+        raise SystemExit("post-install probe must import pylate")
+    if "import torchvision" in runner.probe_code(False, False):
         raise SystemExit("CPU probe must not require torchvision")
     print("install plan PASS")
     if "--probe" in sys.argv:
-        print(runner.torch_report(runner.torchvision_imports()).replace("\n", " "))
+        has_vision = runner.torchvision_imports()
+        print("before", runner.torch_report(has_vision, False).replace("\n", " "))
+        print("after", runner.torch_report(has_vision, True).replace("\n", " "))
         print("import probe PASS")
 
 

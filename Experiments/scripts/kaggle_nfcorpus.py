@@ -73,15 +73,16 @@ def assert_install_plan() -> None:
         raise SystemExit("remaining packages must not upgrade an existing torch")
 
 
-def probe_code(with_torchvision: bool) -> str:
+def probe_code(with_torchvision: bool, with_pylate: bool) -> str:
     vision = "import torchvision\n" if with_torchvision else ""
+    pylate = "from pylate.models.colbert import ColBERT\n" if with_pylate else ""
     return (
         "import torch\n"
         "print(torch.__version__)\n"
         "print(int(torch.cuda.is_available()))\n"
         f"{vision}"
         "from transformers import PreTrainedModel\n"
-        "from pylate.models.colbert import ColBERT\n"
+        f"{pylate}"
     )
 
 
@@ -95,9 +96,9 @@ def torchvision_imports() -> bool:
     return completed.returncode == 0
 
 
-def torch_report(with_torchvision: bool) -> str:
+def torch_report(with_torchvision: bool, with_pylate: bool) -> str:
     return subprocess.check_output(
-        [sys.executable, "-c", probe_code(with_torchvision)],
+        [sys.executable, "-c", probe_code(with_torchvision, with_pylate)],
         text=True,
     ).strip()
 
@@ -123,12 +124,12 @@ def ensure_ssr() -> None:
 def install_stack() -> None:
     assert_install_plan()
     with_torchvision = torchvision_imports()
-    before = torch_report(with_torchvision)
+    before = torch_report(with_torchvision, with_pylate=False)
     print("before pip", before.replace("\n", " "), "torchvision", int(with_torchvision), flush=True)
     for command in install_commands():
         print("+", " ".join(command), flush=True)
         subprocess.check_call(command)
-    after = torch_report(with_torchvision)
+    after = torch_report(with_torchvision, with_pylate=True)
     print("after pip", after.replace("\n", " "), flush=True)
     require_same_torch(before, after)
     if with_torchvision and not torchvision_imports():
