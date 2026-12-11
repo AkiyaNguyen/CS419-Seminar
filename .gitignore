@@ -3,6 +3,20 @@ Experiments/results/
 Experiments/cache/
 Experiments/notebooks/.ipynb_checkpoints/
 __pycache__/
-*.pyc
+*.py[cod]
 .kaggle/
 kaggle.json
+*.log
+
+# Local IDE and machine-specific skill paths.
+.cursor/
+.agents/
+
+# Upstream checkout. Clone the pinned SSR commit under external/SSR locally.
+external/
+
+# A stray home-directory copy must never be published.
+/~
+
+# Paper PDFs stay local. Commit the notes, not the publisher files.
+RelatedPaper/pdfs/
