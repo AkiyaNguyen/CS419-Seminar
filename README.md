@@ -1,6 +1,6 @@
 # CS419 Seminar — late interaction and sparse multi-vector retrieval
 
-Research code for exact token MaxSim, SSR posting search, latent IDF, and the representation comparison. Paper notes live in `RelatedPaper/notes/`. The experiment log is `Ideas/exp_log.md`.
+Research code for exact token MaxSim, SSR posting search, latent IDF, and the representation comparison. Paper notes live in `RelatedPaper/notes/`. The writeup is `Experiments/results/experiment_report.pdf`.
 
 ## Layout
 

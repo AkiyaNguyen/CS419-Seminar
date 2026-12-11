@@ -22,3 +22,6 @@ external/
 
 # Paper PDFs stay local. Commit the notes, not the publisher files.
 RelatedPaper/pdfs/
+
+# Local experiment diary.
+Ideas/exp_log.md
