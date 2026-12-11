@@ -1,6 +1,6 @@
 # CS419 Seminar — late interaction and sparse multi-vector retrieval
 
-Research code for exact token MaxSim, SSR posting search, latent IDF, and the representation comparison. Paper notes live in `RelatedPaper/notes/`. The writeup is `Experiments/results/experiment_report.pdf`.
+Research code for exact token MaxSim, SSR posting search, latent IDF, and the representation comparison. The writeup is `Experiments/results/experiment_report.pdf`.
 
 ## Layout
 
@@ -9,7 +9,7 @@ Research code for exact token MaxSim, SSR posting search, latent IDF, and the re
 - `Experiments/tests/` — unit tests
 - `Experiments/ssr_msmarco.md`, `Experiments/MSMARCO_SSR_ARTIFACT.md`, `Experiments/LATENT_IDF.md` — protocols
 
-Indexes, caches, result JSON, the local virtualenv, and Kaggle credentials stay on disk. They are listed in `.gitignore`. Paper PDFs stay in `RelatedPaper/pdfs/` locally. Clone SSR at `423d61784ff8200ecb3f83b539fa111d45d604a7` into `external/SSR` when a script needs the upstream checkout.
+Indexes, caches, result JSON, the local virtualenv, and Kaggle credentials stay on disk. They are listed in `.gitignore`. Clone SSR at `423d61784ff8200ecb3f83b539fa111d45d604a7` into `external/SSR` when a script needs the upstream checkout.
 
 ## Tests
 

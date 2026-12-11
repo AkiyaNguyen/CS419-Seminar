@@ -20,8 +20,7 @@ external/
 # A stray home-directory copy must never be published.
 /~
 
-# Paper PDFs stay local. Commit the notes, not the publisher files.
-RelatedPaper/pdfs/
-
-# Local experiment diary.
-Ideas/exp_log.md
+# Personal notes and brainstorm stay on disk.
+AGENTS.md
+Ideas/
+RelatedPaper/
