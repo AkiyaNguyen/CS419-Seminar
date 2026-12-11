@@ -1,5 +1,7 @@
 Experiments/.venv/
-Experiments/results/
+Experiments/results/**
+!Experiments/results/experiment_report.md
+!Experiments/results/experiment_report.pdf
 Experiments/cache/
 Experiments/notebooks/.ipynb_checkpoints/
 __pycache__/
