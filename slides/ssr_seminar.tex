@@ -1,0 +1,758 @@
+% SSR seminar deck. Compile from this folder: xelatex ssr_seminar.tex
+\documentclass[aspectratio=169,11pt,t]{beamer}
+
+\usepackage{fontspec}
+\setmainfont{Latin Modern Roman}
+\setsansfont{Latin Modern Sans}
+\setmonofont{Latin Modern Mono}
+\usepackage{amsmath,amssymb}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage{graphicx}
+
+% ---------------------------------------------------------------------------
+% Theme: clean academic, ideas first, names small
+% ---------------------------------------------------------------------------
+\definecolor{ink}{HTML}{1B2838}
+\definecolor{muted}{HTML}{5B6775}
+\definecolor{rule}{HTML}{D5DCE3}
+\definecolor{paper}{HTML}{F7F5F1}
+\definecolor{navy}{HTML}{1F4E79}
+\definecolor{navyfill}{HTML}{E8F0F7}
+\definecolor{teal}{HTML}{1F6F6A}
+\definecolor{tealfill}{HTML}{E6F3F1}
+\definecolor{slate}{HTML}{3D4C5C}
+\definecolor{discard}{HTML}{9B3A32}
+\definecolor{discardfill}{HTML}{F8EBE9}
+
+\setbeamercolor{background canvas}{bg=white}
+\setbeamercolor{normal text}{fg=ink}
+\setbeamercolor{structure}{fg=navy}
+\setbeamercolor{frametitle}{fg=ink,bg=white}
+\setbeamercolor{title}{fg=ink}
+\setbeamercolor{subtitle}{fg=muted}
+\setbeamercolor{author}{fg=muted}
+\setbeamercolor{date}{fg=muted}
+\setbeamercolor{itemize item}{fg=navy}
+\setbeamercolor{itemize subitem}{fg=teal}
+\setbeamercolor{footline}{fg=muted}
+\setbeamercolor{section in toc}{fg=ink}
+
+\setbeamerfont{frametitle}{size=\large,series=\bfseries}
+\setbeamerfont{title}{size=\LARGE,series=\bfseries}
+\setbeamerfont{subtitle}{size=\normalsize}
+\setbeamerfont{footline}{size=\scriptsize}
+\setbeamerfont{section in toc}{size=\large}
+
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{itemize item}{\raisebox{0.15ex}{\scriptsize$\blacksquare$}}
+\setbeamertemplate{itemize subitem}{\raisebox{0.1ex}{\tiny$\bullet$}}
+\setbeamersize{text margin left=8mm,text margin right=8mm}
+
+\setbeamertemplate{frametitle}{%
+  \vspace{3.2mm}%
+  \insertframetitle\par
+  \vspace{1.1mm}%
+  {\color{navy}\rule{\textwidth}{0.7pt}}%
+  \vspace{1.4mm}%
+}
+
+% Page numbers only. Keep a clear gap above the footer rule.
+\setbeamertemplate{footline}{%
+  \begin{beamercolorbox}[wd=\paperwidth,ht=6.4mm,dp=2.0mm,leftskip=8mm,rightskip=8mm]{footline}%
+    {\color{rule}\rule{\dimexpr\paperwidth-16mm\relax}{0.4pt}}\par
+    \vspace{0.7mm}%
+    \scriptsize\hfill \insertframenumber\,/\,\inserttotalframenumber
+  \end{beamercolorbox}%
+}
+
+\setbeamertemplate{title page}{%
+  \vspace{8.0mm}
+  {\color{navy}\rule{18mm}{1.6pt}}\par
+  \vspace{4.2mm}
+  {\usebeamerfont{title}\usebeamercolor[fg]{title}\inserttitle\par}
+  \vspace{8.0mm}
+  {\color{rule}\rule{\textwidth}{0.5pt}}\par
+  \vspace{3.6mm}
+  {\small\color{muted}\insertauthor\par}
+}
+
+\setbeamertemplate{section in toc}{%
+  \leavevmode
+  {\color{navy}\bfseries\inserttocsectionnumber.}\hspace{0.7em}%
+  \inserttocsection\par
+  \vspace{0.72em}
+}
+
+\newcommand{\tcell}[1]{\begin{tabular}{@{}c@{}}#1\end{tabular}}
+
+% Section title whenever a new Beamer section begins. Outline stays.
+\AtBeginSection[]{%
+  \begin{frame}[plain]
+    \vfill
+    {\color{navy}\rule{18mm}{1.6pt}}\par
+    \vspace{4.2mm}
+    {\color{muted}\normalsize Section \insertsectionnumber}\par
+    \vspace{2.4mm}
+    {\usebeamerfont{title}\usebeamercolor[fg]{title}\insertsection\par}
+    \vfill
+  \end{frame}%
+}
+
+\tikzset{
+  box/.style={
+    draw=rule, fill=paper, rounded corners=2.2pt,
+    inner sep=4.5pt, align=center, font=\small, text=ink
+  },
+  qbox/.style={box, draw=navy, fill=navyfill, font=\small\bfseries},
+  dbox/.style={box, draw=slate, fill=white},
+  kbox/.style={box, draw=teal, fill=tealfill, font=\small\bfseries},
+  arr/.style={-{Stealth[length=2.1mm]}, thick, draw=navy},
+  bottleneck/.style={
+    draw=navy, fill=navyfill, rounded corners=2.2pt,
+    inner sep=4.2pt, align=center, font=\small\bfseries, text=navy
+  }
+}
+
+\title[No More K-means]{\texorpdfstring{No More K-means:\\Single-Stage Sparse Coding for Efficient Multi-Vector Retrieval}{No More K-means: Single-Stage Sparse Coding for Efficient Multi-Vector Retrieval}}
+\author[Cờ Lâu Mỹ Tho]{\texorpdfstring{Team: Cờ Lâu Mỹ Tho\\CS419 - Information Retrieval\\FIT - HCMUS}{Team: Cờ Lâu Mỹ Tho, CS419 - Information Retrieval, FIT - HCMUS}}
+\date{}
+
+\begin{document}
+
+% ===========================================================================
+\begin{frame}[plain]
+  \titlepage
+\end{frame}
+
+% ===========================================================================
+\begin{frame}{Outline}
+  \vspace{3.6mm}
+  {\large\color{navy}\bfseries 1.}\hspace{0.7em}{\large Problem and related work}\par
+  \vspace{0.85em}
+  {\large\color{navy}\bfseries 2.}\hspace{0.7em}{\large Method}\par
+  \vspace{0.85em}
+  {\large\color{navy}\bfseries 3.}\hspace{0.7em}{\large Findings}
+\end{frame}
+
+% ===========================================================================
+\section{Problem and related work}
+
+\begin{frame}{The retrieval problem}
+  \vspace{2.4mm}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.56\textwidth}
+      \begin{itemize}
+        \setlength{\itemsep}{0.55em}
+        \item \textbf{Input:} a query and a document collection
+        \item \textbf{Output:} a ranked top-$k$ list
+        \item \textbf{Goal:} relevant documents first
+        \item<2-> \textbf{Two pressures:} match meaning, search fast
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \centering
+      \vspace{1.6mm}
+      \onslide<2->{%
+      \begin{tikzpicture}[x=1mm,y=1mm]
+        \node[qbox, minimum width=34mm, minimum height=7.2mm, inner sep=2.2pt] (q) at (0,16.5) {\scriptsize Query $q$};
+        \node[dbox, minimum width=40mm, minimum height=9.0mm, inner sep=2.0pt] (c) at (0,2.4) {%
+          \tcell{\scriptsize Document collection\\[-0.2mm]{\tiny\color{muted}$d_1,\ldots,d_N$}}};
+        \node[kbox, minimum width=36mm, minimum height=7.2mm, inner sep=2.2pt] (k) at (0,-12.2) {%
+          \scriptsize Ranked top-$k$};
+        \draw[arr] (q) -- (c);
+        \draw[arr] (c) -- (k);
+      \end{tikzpicture}}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ===========================================================================
+\begin{frame}{Single-vector retrieval}
+  \vspace{1.6mm}
+  \centering
+  {\small\bfseries Lexical}\hspace{1.6mm}{\scriptsize\color{muted}BM25: score from term statistics}\\[1.6mm]
+  \begin{tikzpicture}[x=1mm,y=1mm]
+    \node[box, minimum width=36mm, minimum height=7.0mm, inner sep=2.2pt] (t) at (-48,0)
+      {\scriptsize bag of words};
+    \node[box, minimum width=40mm, minimum height=7.0mm, inner sep=2.2pt] (w) at (0,0)
+      {\scriptsize term weights};
+    \node[kbox, minimum width=36mm, minimum height=7.0mm, inner sep=2.2pt] (i) at (48,0)
+      {\scriptsize inverted index};
+    \draw[arr] (t) -- (w);
+    \draw[arr] (w) -- (i);
+  \end{tikzpicture}
+
+  \pause
+  \vspace{5.4mm}
+  {\small\bfseries Dense}\hspace{1.6mm}{\scriptsize\color{muted}one embedding per query and document}\\[1.6mm]
+  \begin{tikzpicture}[x=1mm,y=1mm]
+    \node[box, minimum width=32mm, minimum height=7.0mm, inner sep=2.2pt] (t) at (-49,0)
+      {\scriptsize whole text};
+    \node[qbox, minimum width=46mm, minimum height=7.0mm, inner sep=2.2pt] (n) at (0,0)
+      {\scriptsize neural net $\rightarrow$ one vector};
+    \node[kbox, minimum width=38mm, minimum height=7.0mm, inner sep=2.2pt] (s) at (49,0)
+      {\scriptsize cosine / dot product};
+    \draw[arr] (t) -- (n);
+    \draw[arr] (n) -- (s);
+  \end{tikzpicture}
+
+  \pause
+  \vspace{6.2mm}
+  {\color{rule}\rule{\textwidth}{0.4pt}}
+  \vspace{2.2mm}
+  {\small\textbf{Cost:} token-level detail is pooled away.}
+\end{frame}
+
+% ===========================================================================
+\begin{frame}{Multi-vector retrieval \& MaxSim}
+  \centering
+  {\small Query: \textbf{treat a cold}
+  \hspace{5mm}
+  {\color{muted}Document:} \textbf{home remedies for cold symptoms}}
+
+  \pause
+  \vspace{3.2mm}
+  {\small
+  \setlength{\tabcolsep}{5.4pt}
+  \renewcommand{\arraystretch}{1.18}
+  \begin{tabular}{@{}lccccc|c@{}}
+    & home & remedies & for & cold & symptoms & max \\
+    treat & 0.1 & \textcolor{teal}{\textbf{0.8}} & 0.1 & 0.2 & 0.4 & \textcolor{teal}{\textbf{0.8}} \\
+    a     & 0.1 & 0.1 & \textcolor{teal}{\textbf{0.2}} & 0.1 & 0.1 & \textcolor{teal}{\textbf{0.2}} \\
+    cold  & 0.1 & 0.3 & 0.1 & \textcolor{teal}{\textbf{0.9}} & 0.5 & \textcolor{teal}{\textbf{0.9}} \\
+  \end{tabular}}\\[1.8mm]
+  {\small MaxSim $= 0.8 + 0.2 + 0.9 = \mathbf{1.9}$}
+
+  \pause
+  \vspace{3.0mm}
+  {$S_{q,d}=\sum_i\max_j E_{q_i}\cdot E_{d_j}^{\top}$}
+
+  \pause
+  \vspace{2.6mm}
+  {\color{rule}\rule{\textwidth}{0.4pt}}
+  \vspace{1.4mm}
+  {\small\textbf{Tradeoff:} many dense vectors; each query token meets every document token.}
+\end{frame}
+
+% ===========================================================================
+\begin{frame}{Ways to cut multi-vector cost \& SSR}
+  \vspace{-0.4mm}
+  {\small\bfseries Restrict interactions}
+
+  \pause
+  \vspace{0.3mm}
+  \begin{itemize}
+    \setlength{\itemsep}{0.08em}
+    \setlength{\parsep}{0pt}
+    \setlength{\topsep}{0.12em}
+    \item Only interact token pairs that are likely to be relevant.
+    \item Either by a lexical match or some sort of semantic match.
+    \item \textbf{Limitation:} a missed match means those tokens never interact.
+  \end{itemize}
+
+  \pause
+  \vspace{0.7mm}
+  {\color{rule}\rule{\textwidth}{0.4pt}}
+  \vspace{0.6mm}
+  {\small\bfseries Compress vectors}
+  \hspace{2.0mm}
+  {\small ColBERTv2 keeps token MaxSim and shrinks stored vectors.}
+
+  \pause
+  \vspace{0.3mm}
+  \begin{itemize}
+    \setlength{\itemsep}{0.08em}
+    \setlength{\parsep}{0pt}
+    \setlength{\topsep}{0.12em}
+    \item Cluster with $k$-means to compress storage; store only centroids and a low-bit residual.
+    \item Filter candidates by cosine on the centroid, not the actual token vector.
+    \item Decompress, then compute MaxSim on the candidates to rerank.
+    \item \textbf{Limitation:} heavy indexing due to $k$-means.
+  \end{itemize}
+
+  \pause
+  \vspace{0.35mm}
+  \begin{tikzpicture}
+    \node[kbox, text width=0.94\textwidth, inner sep=2.1pt, align=left] {%
+      \textbf{SSR.} Keep token MaxSim.
+      Encode each token as a sparse code.
+      Index by active units, without $k$-means.};
+  \end{tikzpicture}
+\end{frame}
+
+% ===========================================================================
+\section{Method}
+
+\begin{frame}{Sparse codes for MaxSim}
+  \vspace{2.2mm}
+  \centering
+  \begin{tikzpicture}[x=1mm,y=1mm]
+    \node[box, minimum width=28mm, minimum height=8.2mm, inner sep=2.0pt] (x) at (-51,0)
+      {\scriptsize token vector $x$};
+    \node[qbox, minimum width=28mm, minimum height=8.2mm, inner sep=2.0pt] (s) at (-17,0)
+      {\scriptsize TopK SAE};
+    \node[kbox, minimum width=30mm, minimum height=8.2mm, inner sep=2.0pt] (z) at (17,0)
+      {\scriptsize sparse code $z$};
+    \node[box, minimum width=30mm, minimum height=8.2mm, inner sep=2.0pt] (i) at (51,0)
+      {\scriptsize inverted lists};
+    \draw[arr] (x) -- (s);
+    \draw[arr] (s) -- (z);
+    \draw[arr] (z) -- (i);
+  \end{tikzpicture}
+
+  \pause
+  \vspace{4.2mm}
+  \raggedright
+  \begin{itemize}
+    \setlength{\itemsep}{0.38em}
+    \item Keep token MaxSim. Search scores $z$.
+    \item Index by active units. No $k$-means.
+  \end{itemize}
+
+  \vspace{2.4mm}
+  {\small paper config: $d = 768$, $h = 16{,}384$, $K = 32$.}
+\end{frame}
+
+% ===========================================================================
+\begin{frame}{TopK SAE and sparse MaxSim}
+  \vspace{0.4mm}
+  \centering
+  {$z=\mathrm{TopK}\!\bigl(W_{\mathrm{enc}}(x-b_{\mathrm{pre}})+b_{\mathrm{enc}}\bigr)$}
+
+  \vspace{1.6mm}
+  {$\hat{x}=W_{\mathrm{dec}}z+b_{\mathrm{pre}}$}
+
+  \vspace{1.4mm}
+  {\small paper config: $d = 768$, $h = 16{,}384$, $K = 32$.}
+
+  \vspace{1.6mm}
+  \raggedright
+  \begin{itemize}
+    \setlength{\itemsep}{0.22em}
+    \setlength{\parsep}{0pt}
+    \item TopK keeps the $K$ largest units and zeros the rest.
+    \item Training reconstructs $x$ from $z$, so that $z$ learns a meaningful representation of $x$. Retrieval stores $z$.
+    \item MaxSim stays token-level: each query token takes its best document token.
+    \item On sparse codes, cosine / MaxSim uses only neurons both sides kept, so scoring loops over active units.
+    \item A dense token pair would sum over all $d$ coordinates.
+  \end{itemize}
+\end{frame}
+
+% ===========================================================================
+\begin{frame}{Overall loss}
+  \vspace{0.4mm}
+  \begin{itemize}
+    \setlength{\itemsep}{0.16em}
+    \setlength{\parsep}{0pt}
+    \item Unsupervised loss:
+
+      \vspace{0.5mm}
+      {\centering
+      {\scriptsize
+      $\displaystyle
+      \mathcal{L}_{\mathrm{unsup}}
+      =
+      \underbrace{\mathcal{L}_{\mathrm{recon}}(k)+\tfrac{1}{8}\mathcal{L}_{\mathrm{recon}}(4k)}_{\text{reconstruction loss}}
+      +
+      \underbrace{\alpha\mathcal{L}_{\mathrm{aux}}(k_{\mathrm{aux}})}_{\text{avoid dead neurons}}
+      +
+      \underbrace{\beta\mathcal{L}_{\mathrm{cl}}}_{\text{contrastive loss}}
+      $}\par}
+
+      \vspace{0.7mm}
+      \begin{itemize}
+        \setlength{\itemsep}{0.12em}
+        \setlength{\parsep}{0pt}
+        \setlength{\topsep}{0.15em}
+        \item Reconstruction loss lets $z$ learn a meaningful concept of $x$.
+        \item Aux adds signal to neurons inactive for too long.
+        \item Contrastive loss avoids representation collapse of $z$.
+      \end{itemize}
+
+    \pause
+    \item Supervised loss using training data. Contrastive loss:
+
+      \vspace{0.2mm}
+      {\centering
+      {\small
+      $\displaystyle
+      \mathcal{L}_{\mathrm{CE}}
+      =
+      -\log
+      \frac{\exp\bigl(\mathrm{sim}(Q,D^{+})\bigr)}
+           {\sum_{D}\exp\bigl(\mathrm{sim}(Q,D)\bigr)}
+      $}\par}
+
+    \vspace{0.55mm}
+    \item Total loss is the sum of the two:
+      $\mathcal{L}_{\mathrm{SSR}}=\mathcal{L}_{\mathrm{unsup}}+\mathcal{L}_{\mathrm{CE}}$.
+  \end{itemize}
+\end{frame}
+
+% ===========================================================================
+\begin{frame}{Indexing stage: Neuron-level inverted index}
+  \vspace{-2.4mm}
+  {\scriptsize For each neuron $u\in\{1,\ldots,h\}$, construct a posting list $I_u=\{(D,\mu_{D,u})\mid\mu_{D,u}>0\}$.}
+
+  \vspace{0.1mm}
+  \centering
+  {\small Document $D=3$: \textbf{this is information retrieval}}
+
+  \vspace{0.5mm}
+  \begin{tikzpicture}[
+    x=1mm, y=1mm,
+    every node/.style={inner sep=0pt},
+    wlab/.style={font=\scriptsize\bfseries, text=ink, anchor=south},
+    num/.style={font=\scriptsize, text=muted, anchor=center},
+    livenum/.style={font=\scriptsize\bfseries, text=teal, anchor=center},
+    rowlab/.style={font=\tiny, text=muted, anchor=east},
+    rowlabhi/.style={font=\tiny\bfseries, text=navy, anchor=east}
+  ]
+    \node[wlab] at (-45,22.8) {this};
+    \node[wlab] at (-15,22.8) {is};
+    \node[wlab] at (15,22.8) {information};
+    \node[wlab] at (45,22.8) {retrieval};
+
+    % Coordinate-2 highlight across the four vectors.
+    \fill[navyfill, rounded corners=1.4pt] (-54.2,12.15) rectangle (54.2,16.55);
+
+    \node[rowlab] at (-56.0,19.7) {$u=1$};
+    \node[rowlabhi] at (-56.0,14.35) {$u=2$};
+    \node[rowlab] at (-56.0,9.05) {$\ldots$};
+    \node[rowlab] at (-56.0,3.75) {$u=h$};
+
+    % Four vertical sparse vectors.
+    \foreach \x/\a/\b/\d/\live in {
+      -45/0.04/0/0/0,
+      -15/0/0.01/0.07/1,
+      15/0.11/0.76/0/1,
+      45/0/0.82/0.03/1
+    }{
+      \draw[slate, line width=0.7pt] (\x-6.3,21.6) -- (\x-7.5,21.6) -- (\x-7.5,1.9) -- (\x-6.3,1.9);
+      \draw[slate, line width=0.7pt] (\x+6.3,21.6) -- (\x+7.5,21.6) -- (\x+7.5,1.9) -- (\x+6.3,1.9);
+      \node[num] at (\x,19.7) {$\a$};
+      \node[num] at (\x,9.05) {$\ldots$};
+      \node[num] at (\x,3.75) {$\d$};
+      \ifnum\live=1
+        \node[livenum] at (\x,14.35) {$\b$};
+      \else
+        \node[num] at (\x,14.35) {$\b$};
+      \fi
+    }
+
+    \node[font=\tiny, text=muted, anchor=north] at (-45,0.55) {$u{=}2$ inactive};
+    \node[font=\tiny\bfseries, text=teal, anchor=north] at (-15,0.55) {$u{=}2$ active};
+    \node[font=\tiny\bfseries, text=teal, anchor=north] at (15,0.55) {$u{=}2$ active};
+    \node[font=\tiny\bfseries, text=teal, anchor=north] at (45,0.55) {$u{=}2$ active};
+
+    % Collect the highlighted u=2 values, then one vertical path into the max and I_2.
+    \draw[navy, line width=0.7pt] (-45,-2.55) -- (-45,-3.85);
+    \draw[navy, line width=0.7pt] (-15,-2.55) -- (-15,-3.85);
+    \draw[navy, line width=0.7pt] (15,-2.55) -- (15,-3.85);
+    \draw[navy, line width=0.7pt] (45,-2.55) -- (45,-3.85);
+    \draw[navy, line width=0.7pt] (-45,-3.85) -- (45,-3.85);
+
+    \node[
+      draw=navy, fill=navyfill, rounded corners=1.8pt,
+      align=center, inner sep=2.3pt, font=\scriptsize, text=ink
+    ] (mubox) at (0,-8.85) {%
+      $\mu_{D=3,\,u=2}=\max(0,\,0.01,\,0.76,\,0.82)=\mathbf{0.82}$};
+    \node[
+      draw=teal, fill=tealfill, rounded corners=1.8pt,
+      align=center, inner sep=2.3pt, font=\scriptsize, text=ink
+    ] (postbox) at (0,-14.55) {$(3,\,0.82)\in I_2$};
+
+    \draw[arr] (0,-3.85) -- (mubox.north);
+    \draw[arr] (mubox.south) -- (postbox.north);
+  \end{tikzpicture}
+
+  \vspace{-1.1mm}
+  \raggedright
+  {\scriptsize\color{muted}
+  TopK zeros every unit outside the $K$ largest, so a stored $z>0$ is active.
+  The document score is still the max, $0.82$.}\\[0.35mm]
+  {\small This posting list, as an inverted index, accelerates relevant document retrieval.}
+\end{frame}
+
+% ===========================================================================
+\begin{frame}{SSR retrieval}
+  \vspace{1.4mm}
+  \begin{itemize}
+    \setlength{\itemsep}{0.48em}
+    \item Each query token keeps at most $K$ active neurons, so SSR opens at most $N\cdot K$ posting lists.
+    \item Merge those lists. The union is the candidate set: every document that shares an active neuron with the query.
+    \item Compute exact sparse MaxSim only on those candidates, using the stored token codes $z$.
+  \end{itemize}
+
+  \vspace{2.4mm}
+  \centering
+  \begin{tikzpicture}[x=1mm,y=1mm]
+    \node[qbox, minimum width=34mm, minimum height=8.0mm, inner sep=2.0pt] (q) at (-48,0)
+      {\scriptsize $N\cdot K$ lists};
+    \node[box, minimum width=38mm, minimum height=8.0mm, inner sep=2.0pt] (m) at (0,0)
+      {\scriptsize merge candidates};
+    \node[kbox, minimum width=40mm, minimum height=8.0mm, inner sep=2.0pt] (s) at (50,0)
+      {\scriptsize exact MaxSim on $z$};
+    \draw[arr] (q) -- (m);
+    \draw[arr] (m) -- (s);
+  \end{tikzpicture}
+\end{frame}
+
+% ===========================================================================
+\begin{frame}{Accelerated retrieval with pruning (SSR++)}
+  \vspace{-4.2mm}
+  \begin{itemize}
+    \setlength{\itemsep}{0.08em}
+    \setlength{\parsep}{0pt}
+    \item Coarse pass: each query token opens top $K_{\mathrm{coarse}}=4$ neurons.
+      $\hat{S}^{\mathrm{coarse}}(Q,D)=\sum_i\sum_{u\in A_{K_{\mathrm{coarse}}}(q_i)} q_i(u)\,\mu_{D,u}$.
+    \item Split posting lists into blocks; $\mathrm{UB}$ is the block max.
+      $q_i(u)\cdot\mathrm{UB}$ upper-bounds every $q_i(u)\cdot\mu_{D,u}$ in the block;
+      discard the whole block if it cannot beat top-$k$.
+  \end{itemize}
+
+  \vspace{-0.55mm}
+  \centering
+  {\scriptsize\color{muted}Toy numbers.}
+
+  \vspace{-0.85mm}
+  \begin{tikzpicture}[
+    x=1mm, y=1mm,
+    every node/.style={inner sep=0pt},
+    blk/.style={
+      draw=navy, fill=navyfill, rounded corners=1.6pt,
+      minimum width=23.8mm, minimum height=6.4mm,
+      inner sep=1.0pt, align=center, font=\scriptsize, text=ink
+    },
+    dead/.style={blk, draw=discard, fill=discardfill},
+    live/.style={blk, draw=teal, fill=tealfill},
+    mucell/.style={
+      draw=slate, fill=white, rounded corners=1.1pt,
+      minimum width=9.0mm, minimum height=5.0mm,
+      inner sep=0.6pt, align=center, font=\scriptsize, text=ink
+    }
+  ]
+    \node[font=\scriptsize\bfseries, text=navy, anchor=west] at (-68.2,13.55)
+      {posting list $I_u$};
+
+    \node[blk]  (b1) at (-46.0,7.55) {block 1};
+    \node[dead] (b2) at (-15.4,7.55) {};
+    \node[live] (b3) at (15.2,7.55)  {block 3};
+    \node[blk]  (b4) at (45.8,7.55)  {block 4};
+    \node[font=\tiny\bfseries, text=discard, anchor=south] at ($(b2.north)+(0,0.15)$)
+      {block 2};
+    \draw[discard, line width=1.05pt] ($(b2.north west)+(1.2,-0.95)$) -- ($(b2.south east)+(-1.2,0.95)$);
+    \draw[discard, line width=1.05pt] ($(b2.north east)+(-1.2,-0.95)$) -- ($(b2.south west)+(1.2,0.95)$);
+
+    \draw[discard, rounded corners=1.8pt, fill=paper] (-68.2,3.15) rectangle (-4.6,-10.35);
+    \node[font=\tiny\bfseries, text=discard, anchor=north west] at (-66.4,2.25) {block 2 contents};
+    \node[mucell] at (-58.4,-2.35) {$0.31$};
+    \node[mucell] at (-47.6,-2.35) {$0.44$};
+    \node[mucell] at (-36.8,-2.35) {$0.50$};
+    \node[mucell] at (-26.0,-2.35) {$0.22$};
+    \node[font=\tiny, text=muted, anchor=north] at (-58.4,-5.05) {$\mu$};
+    \node[font=\tiny, text=muted, anchor=north] at (-47.6,-5.05) {$\mu$};
+    \node[font=\tiny, text=muted, anchor=north] at (-36.8,-5.05) {$\mu$};
+    \node[font=\tiny, text=muted, anchor=north] at (-26.0,-5.05) {$\mu$};
+    \node[font=\scriptsize, text=ink, anchor=west] at (-66.2,-8.35)
+      {$\mathrm{UB}=\max(0.31,0.44,0.50,0.22)=\mathbf{0.50}$};
+
+    \draw[discard, rounded corners=1.8pt, fill=discardfill] (-2.4,3.15) rectangle (68.2,-10.35);
+    \node[font=\scriptsize, text=ink, anchor=north west] at (-0.6,2.15)
+      {$q_i(u)=\mathbf{0.4}$};
+    \node[font=\scriptsize, text=ink, anchor=north west] at (-0.6,-0.95)
+      {$q_i(u)\cdot\mathrm{UB}=0.4\times 0.50=\mathbf{0.20}$};
+    \node[font=\scriptsize, text=ink, anchor=north west] at (-0.6,-4.05)
+      {current top-$k$ score threshold $=\mathbf{0.35}$};
+    \node[font=\scriptsize\bfseries, text=discard, anchor=north west] at (-0.6,-7.25)
+      {$0.20$ cannot beat $0.35$; discard whole block};
+  \end{tikzpicture}
+
+  \vspace{-2.15mm}
+  \raggedright
+  \begin{itemize}
+    \setlength{\itemsep}{0.06em}
+    \setlength{\parsep}{0pt}
+    \item Keep the top $C_1$ candidates. Paper config: $C_1=2000$.
+    \item Recompute exact MaxSim on $C_1$ with the full $K$ neurons.
+  \end{itemize}
+\end{frame}
+
+% ===========================================================================
+\section{Findings}
+
+\begin{frame}{Setting}
+  \vspace{1.8mm}
+  \begin{itemize}
+    \setlength{\itemsep}{0.48em}
+    \item Released checkpoint: \texttt{Y-Research-Group/SSR/SSR-tok}.
+    \item Authors trained it on MS MARCO. Dictionary $h=16{,}384$.
+    \item Dataset: NFCorpus, SciFact, MS MARCO.
+  \end{itemize}
+\end{frame}
+
+% ===========================================================================
+\begin{frame}{Sparse vs the vector before the SAE}
+  \vspace{-2.6mm}
+  \small
+  \begin{itemize}
+    \setlength{\itemsep}{0.04em}
+    \setlength{\parsep}{0pt}
+    \setlength{\topsep}{0.10em}
+    \item Question: Does sparse MaxSim preserve quality vs the vector before the autoencoder?
+    \item Paper's theoretical finding: under some specific conditions, sparse scoring stays close to the dense comparison, so the score stays close.
+    \item Pre-SAE: the centered vector that enters the SAE, not raw text. NFCorpus, $K=32$.
+  \end{itemize}
+
+  \vspace{0.8mm}
+  \centering
+  {\setlength{\tabcolsep}{8.0pt}
+  \renewcommand{\arraystretch}{1.18}
+  \begin{tabular}{|l|c|}
+    \hline
+    Representation & Graded nDCG@10 \\
+    \hline
+    Sparse code $z$ & \textbf{0.4395} \\
+    \hline
+    Decoded & 0.3582 \\
+    \hline
+    Pre-SAE & 0.2341 \\
+    \hline
+  \end{tabular}}
+
+  \vspace{1.2mm}
+  \raggedright
+  \begin{itemize}
+    \setlength{\itemsep}{0.18em}
+    \setlength{\parsep}{0pt}
+    \setlength{\topsep}{0.10em}
+    \item On NFCorpus, sparse MaxSim scores higher than decoded and pre-SAE MaxSim.
+  \end{itemize}
+
+  \vspace{0.45mm}
+  $\Rightarrow$ \textit{In practice this checkpoint does not behave that way: sparse MaxSim does not follow the pre-SAE vector.}
+\end{frame}
+
+% ===========================================================================
+\begin{frame}{Query-only latent IDF}
+  \vspace{-1.0mm}
+  \begin{itemize}
+    \setlength{\itemsep}{0.08em}
+    \setlength{\parsep}{0pt}
+    \setlength{\topsep}{0.02em}
+    \item Question: As $K$ grows, does a missing penalty on frequent neurons hurt retrieval?
+    \item Weight on query latent $u$: $w(u)=1+\ln\frac{N+1}{df_K(u)+1}$. Documents stay unweighted.
+    \item Full NFCorpus and SciFact. $K=32/64/128$ prefixes of one $K=128$ encode.
+  \end{itemize}
+
+  \vspace{0.5mm}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.38\textwidth}
+      \centering
+      {\scriptsize
+      \setlength{\tabcolsep}{4.2pt}
+      \renewcommand{\arraystretch}{1.12}
+      \begin{tabular}{|l|c|c|c|}
+        \hline
+        $K=32$ & Base & IDF & Gain \\
+        \hline
+        NFCorpus & 0.4403 & \textbf{0.4481} & $+0.0077$ \\
+        \hline
+        SciFact & 0.8783 & \textbf{0.8851} & $+0.0068$ \\
+        \hline
+      \end{tabular}}
+    \end{column}
+    \begin{column}{0.60\textwidth}
+      \centering
+      \includegraphics[height=3.40cm]{paper_quality_vs_k.png}
+    \end{column}
+  \end{columns}
+
+  \vspace{0.2mm}
+  \centering
+  {\scriptsize\color{muted} Part of Figure 4b shows the relation of $K$ and performance.}
+
+  \vspace{0.45mm}
+  \raggedright
+  {\small$\Rightarrow$ \textit{Although a slight increase in accuracy is observed, this does not match our expected result.}}
+\end{frame}
+
+% ===========================================================================
+\begin{frame}{SSR filtering vs MaxSim}
+  \vspace{0.6mm}
+  \begin{itemize}
+    \setlength{\itemsep}{0.28em}
+    \setlength{\parsep}{0pt}
+    \item Question: How much does SSR filtering accelerate, and what is the tradeoff against pure MaxSim?
+    \item Finding: on this 500{,}000-passage MS MARCO slice, almost no passages are pruned.
+    \item Compare with straightforward MaxSim on all passages.
+  \end{itemize}
+
+  \vspace{1.6mm}
+  \centering
+  {\small
+  \setlength{\tabcolsep}{6.2pt}
+  \renewcommand{\arraystretch}{1.18}
+  \begin{tabular}{|l|c|c|c|}
+    \hline
+    Method & nDCG@10 mean & nDCG@10 median & Mean latency (ms) \\
+    \hline
+    Exhaustive MaxSim & \textbf{0.553} & \textbf{0.631} & 2156 \\
+    \hline
+    SSR & \textbf{0.553} & \textbf{0.631} & 2476 \\
+    \hline
+    SSR++ & 0.537 & \textbf{0.631} & \textbf{669} \\
+    \hline
+  \end{tabular}}
+
+  \vspace{1.8mm}
+  \raggedright
+  {\small$\Rightarrow$ \textit{SSR matches pure MaxSim quality and is slightly slower.}}
+\end{frame}
+
+% ===========================================================================
+\begin{frame}{References}
+  \vspace{-1.6mm}
+  {\scriptsize
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.49\textwidth}
+      {\color{navy}\bfseries Sparse lexical}\\[0.35mm]
+      Robertson, Walker, Jones, Hancock-Beaulieu, Gatford et al.
+      Okapi at TREC-3. 1995.\\[1.15mm]
+      {\color{navy}\bfseries Single vector}\\[0.35mm]
+      Karpukhin, Oguz, Min, Lewis, Wu, Edunov, Chen, Yih.
+      Dense Passage Retrieval. EMNLP 2020.\\[0.25mm]
+      Formal, Piwowarski, Clinchant.
+      SPLADE. SIGIR 2021.\\[1.15mm]
+      {\color{navy}\bfseries Late interaction}\\[0.35mm]
+      Khattab, Zaharia.
+      ColBERT. SIGIR 2020.\\[0.25mm]
+      Santhanam, Khattab, Saad-Falcon, Potts, Zaharia.
+      ColBERTv2. NAACL 2022.\\[0.25mm]
+      Santhanam, Khattab, Potts, Zaharia.
+      PLAID. CIKM 2022.\\[0.25mm]
+      Gao, Dai, Callan.
+      COIL. NAACL 2021.\\[0.25mm]
+      Li, Lin, Oguz, Ghoshal, Lin, Mehdad, Yih, Chen.
+      CITADEL. ACL 2023.
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      {\color{navy}\bfseries Sparse / SAE retrieval}\\[0.35mm]
+      Kusupati, Bhatt, Rege, Wallingford, Sinha, Ramanujan, Howard-Snyder, Chen, Kakade, Jain, Farhadi.
+      Matryoshka Representation Learning. NeurIPS 2022.\\[0.25mm]
+      Gao, Dupré la Tour, Tillman, Goh, Troll, Radford, Sutskever, Leike, Wu.
+      Scaling and evaluating sparse autoencoders. 2024.\\[0.25mm]
+      Wen, Wang, Zeng, Peng, Su, Liu, Chen, Liu, Jegelka, You.
+      Beyond Matryoshka: CSR. ICML 2025.\\[0.25mm]
+      Park, Kim, Ko.
+      Decoding Dense Embeddings: CL-SR. 2025.\\[0.25mm]
+      Clavié, Lee, Shakir, Kato.
+      Latent Terms. 2026.\\[0.25mm]
+      Guo, Wang, Wen, Feng, Jegelka, You.
+      No More K-means. 2026.
+    \end{column}
+  \end{columns}}
+\end{frame}
+
+\end{document}
