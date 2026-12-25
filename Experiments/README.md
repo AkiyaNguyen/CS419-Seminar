@@ -7,6 +7,7 @@ Implementation, unit tests, and empirical verification for the IR Seminar track.
 - `src/` — Reusable modules (encoders, late-interaction scorers, indexing/routing, compression).
 - `tests/` — Shape, scoring-equivalence, and regression tests.
 - `scripts/` — Diagnostic/synthetic experiments and training or indexing runs.
+- `demo/` — Localhost SSR-tok retrieval UI. See [demo/README.md](demo/README.md).
 - `configs/` — YAML/JSON experiment configurations.
 - `results/` — Summary plots and metric tables (avoid committing large checkpoints or indexes).
 

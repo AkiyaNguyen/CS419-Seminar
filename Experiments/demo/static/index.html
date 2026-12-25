@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SSR-tok retrieval demo</title>
+  <style>
+    :root {
+      --ink: #1b2838;
+      --muted: #5b6775;
+      --slate: #3d4c5c;
+      --paper: #f7f5f1;
+      --card: #ffffff;
+      --navy: #1f4e79;
+      --navy-fill: #e8f0f7;
+      --teal: #1f6f6a;
+      --teal-fill: #e6f3f1;
+      --border: #d5dce3;
+      --discard: #9b3a32;
+      --shadow: 0 10px 28px rgba(27, 40, 56, 0.06);
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; }
+    body {
+      font-family: "Segoe UI", Calibri, system-ui, sans-serif;
+      color: var(--ink);
+      background: var(--paper);
+      line-height: 1.45;
+    }
+    .page {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 1.6rem 1.4rem 2.6rem;
+    }
+    .hero {
+      padding: 0.15rem 0 1.15rem;
+    }
+    .kicker {
+      margin: 0 0 0.55rem;
+      color: var(--navy);
+      font-size: 0.78rem;
+      font-weight: 650;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .kicker::before {
+      content: "";
+      display: inline-block;
+      width: 1.35rem;
+      height: 0.16rem;
+      margin-right: 0.55rem;
+      vertical-align: 0.18rem;
+      background: var(--navy);
+    }
+    h1 {
+      margin: 0;
+      font-size: 1.85rem;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+    }
+    .lede {
+      margin: 0.55rem 0 0;
+      max-width: 46rem;
+      color: var(--muted);
+      font-size: 0.98rem;
+    }
+    .hero-rule {
+      height: 1px;
+      margin-top: 1.05rem;
+      background: var(--border);
+    }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+    }
+    .controls {
+      padding: 1.05rem 1.15rem 1.15rem;
+      margin-bottom: 1rem;
+    }
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.85rem;
+    }
+    .tabs { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+    .tab {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--ink);
+      padding: 0.38rem 0.85rem;
+      border-radius: 999px;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+    .tab.active {
+      background: var(--navy);
+      color: #fff;
+      border-color: var(--navy);
+    }
+    .dataset-meta {
+      color: var(--muted);
+      font-size: 0.84rem;
+    }
+    .blurb {
+      margin: 0 0 0.9rem;
+      color: var(--slate);
+      font-size: 0.92rem;
+    }
+    .search-row {
+      display: flex;
+      gap: 0.55rem;
+      align-items: stretch;
+    }
+    input[type="text"] {
+      flex: 1 1 auto;
+      min-width: 0;
+      padding: 0.78rem 0.95rem;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 1.02rem;
+      color: var(--ink);
+      background: #fbfcfd;
+    }
+    input[type="text"]:focus {
+      outline: 2px solid rgba(31, 78, 121, 0.22);
+      border-color: var(--navy);
+      background: #fff;
+    }
+    button.primary {
+      background: var(--navy);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 0.78rem 1.2rem;
+      font-size: 0.96rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    button.primary:disabled { opacity: 0.55; cursor: wait; }
+    .samples-label {
+      margin: 0.95rem 0 0.45rem;
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 650;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.42rem;
+    }
+    .chip {
+      border: 1px solid var(--border);
+      background: #f8fafb;
+      color: var(--ink);
+      border-radius: 999px;
+      padding: 0.34rem 0.72rem;
+      font-size: 0.86rem;
+      cursor: pointer;
+    }
+    .chip:hover { border-color: var(--navy); color: var(--navy); }
+    .chip.active {
+      background: var(--navy-fill);
+      border-color: var(--navy);
+      color: var(--navy);
+      font-weight: 600;
+    }
+    .results { padding: 1.05rem 1.15rem 0.35rem; }
+    .query-kicker {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.76rem;
+      font-weight: 650;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+    .query-text {
+      margin: 0.28rem 0 0.55rem;
+      font-size: 1.12rem;
+      line-height: 1.35;
+      letter-spacing: -0.015em;
+    }
+    .stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin: 0 0 0.85rem;
+    }
+    .stat {
+      background: var(--navy-fill);
+      color: var(--navy);
+      border-radius: 999px;
+      padding: 0.18rem 0.58rem;
+      font-size: 0.78rem;
+      font-variant-numeric: tabular-nums;
+    }
+    .stat.good { background: var(--teal-fill); color: var(--teal); }
+    .hit {
+      display: grid;
+      grid-template-columns: 2.4rem minmax(0, 1fr) auto;
+      gap: 0.7rem 0.85rem;
+      padding: 0.9rem 0 0.95rem;
+      border-top: 1px solid var(--border);
+    }
+    .hit.relevant { background: linear-gradient(90deg, rgba(230, 243, 241, 0.55), transparent 42%); }
+    .rank {
+      width: 2.15rem;
+      height: 2.15rem;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      background: var(--navy-fill);
+      color: var(--navy);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      font-size: 0.92rem;
+    }
+    .hit.relevant .rank { background: var(--teal-fill); color: var(--teal); }
+    .hit-title {
+      margin: 0;
+      font-size: 1.01rem;
+      line-height: 1.3;
+      letter-spacing: -0.015em;
+    }
+    .hit-snippet {
+      margin: 0.32rem 0 0;
+      color: var(--slate);
+      font-size: 0.92rem;
+    }
+    .hit-foot {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      align-items: center;
+      margin-top: 0.42rem;
+    }
+    .badge {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 0.12rem 0.42rem;
+      border-radius: 999px;
+      background: var(--teal-fill);
+      color: var(--teal);
+      font-weight: 650;
+    }
+    .doc-id {
+      color: var(--muted);
+      font-size: 0.76rem;
+      font-variant-numeric: tabular-nums;
+    }
+    .score-box { text-align: right; min-width: 4.4rem; }
+    .score {
+      display: block;
+      color: var(--navy);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      font-size: 1.02rem;
+    }
+    .score-label {
+      display: block;
+      color: var(--muted);
+      font-size: 0.7rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .empty, .status, .error {
+      margin: 0.2rem 0 1rem;
+      color: var(--muted);
+    }
+    .error { color: var(--discard); }
+    footer {
+      margin-top: 1.15rem;
+      color: var(--muted);
+      font-size: 0.78rem;
+    }
+    footer code { font-size: 0.76rem; }
+    @media (max-width: 720px) {
+      .page { padding: 1.1rem 0.9rem 2rem; }
+      h1 { font-size: 1.5rem; }
+      .search-row { flex-direction: column; }
+      .hit { grid-template-columns: 2.2rem minmax(0, 1fr); }
+      .score-box { grid-column: 2; text-align: left; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header class="hero">
+      <p class="kicker">CS419 · Information Retrieval</p>
+      <h1>SSR-tok retrieval demo</h1>
+      <p class="lede">Exact sparse token MaxSim on BEIR test collections. Sample queries use cached encodings; a typed query is encoded on the fly.</p>
+      <div class="hero-rule"></div>
+    </header>
+
+    <section class="panel controls" id="controls">
+      <div class="toolbar">
+        <div class="tabs" id="dataset-tabs"></div>
+        <div class="dataset-meta" id="dataset-meta"></div>
+      </div>
+      <p class="blurb" id="dataset-blurb"></p>
+
+      <div class="search-row">
+        <input id="query-input" type="text" placeholder="Search a claim, topic, or keywords…" autocomplete="off" />
+        <button class="primary" id="search-btn" type="button">Search</button>
+      </div>
+
+      <p class="samples-label">Sample queries</p>
+      <div class="chips" id="samples"></div>
+    </section>
+
+    <section class="panel results" id="results-panel">
+      <p class="empty" id="empty-state">Choose a sample query or type a search to rank documents.</p>
+      <div id="results-body" hidden>
+        <p class="query-kicker">Query</p>
+        <p class="query-text" id="query-line"></p>
+        <div class="stats" id="stats"></div>
+        <div id="hits"></div>
+      </div>
+    </section>
+
+    <footer>
+      Checkpoint <code>Y-Research-Group/SSR/SSR-tok</code> · K=32 sparse codes · localhost seminar demo
+    </footer>
+  </div>
+
+  <script>
+    let datasets = [];
+    let active = "scifact";
+    let activeQid = null;
+
+    async function api(path, options) {
+      const res = await fetch(path, options);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || res.statusText);
+      return data;
+    }
+
+    function current() {
+      return datasets.find((d) => d.id === active) || datasets[0];
+    }
+
+    function formatCount(n) {
+      return Number(n).toLocaleString("en-US");
+    }
+
+    function renderTabs() {
+      const tabs = document.getElementById("dataset-tabs");
+      tabs.innerHTML = "";
+      for (const ds of datasets) {
+        const btn = document.createElement("button");
+        btn.className = "tab" + (ds.id === active ? " active" : "");
+        btn.type = "button";
+        btn.textContent = ds.title;
+        btn.onclick = () => {
+          if (active === ds.id) return;
+          active = ds.id;
+          activeQid = null;
+          document.getElementById("query-input").value = "";
+          resetResults();
+          renderTabs();
+          renderSamples();
+          updateDatasetCopy();
+        };
+        tabs.appendChild(btn);
+      }
+    }
+
+    function updateDatasetCopy() {
+      const ds = current();
+      document.getElementById("dataset-blurb").textContent = ds.blurb_en || "";
+      document.getElementById("dataset-meta").textContent =
+        `${formatCount(ds.n_docs)} documents · ${formatCount(ds.n_queries)} test queries`;
+    }
+
+    function renderSamples() {
+      const box = document.getElementById("samples");
+      box.innerHTML = "";
+      for (const s of current().samples) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "chip" + (s.qid === activeQid ? " active" : "");
+        btn.textContent = s.label_en;
+        btn.onclick = () => runSearch({ qid: s.qid });
+        box.appendChild(btn);
+      }
+    }
+
+    function resetResults() {
+      document.getElementById("empty-state").hidden = false;
+      document.getElementById("empty-state").textContent =
+        "Choose a sample query or type a search to rank documents.";
+      document.getElementById("results-body").hidden = true;
+      document.getElementById("hits").innerHTML = "";
+    }
+
+    function queryModeLabel(mode) {
+      if (!mode) return "Exact MaxSim";
+      if (mode === "cached") return "Cached encoding";
+      if (String(mode).startsWith("encoded_cpu")) return "Live CPU encoding";
+      return "Exact MaxSim";
+    }
+
+    function renderResults(data) {
+      document.getElementById("empty-state").hidden = true;
+      document.getElementById("results-body").hidden = false;
+      document.getElementById("query-line").textContent = data.query;
+      document.getElementById("query-input").value = data.query;
+
+      const stats = [];
+      stats.push(`<span class="stat">${escapeHtml(current().title)}</span>`);
+      stats.push(`<span class="stat">Exact MaxSim · K=32</span>`);
+      stats.push(`<span class="stat">${escapeHtml(queryModeLabel(data.query_mode))}</span>`);
+      stats.push(`<span class="stat">${Math.round(data.latency_ms.total)} ms</span>`);
+      if (data.n_relevant_in_top != null) {
+        stats.push(
+          `<span class="stat good">${data.n_relevant_in_top} relevant in top ${data.top_k}</span>`
+        );
+      }
+      document.getElementById("stats").innerHTML = stats.join("");
+
+      const hits = document.getElementById("hits");
+      hits.innerHTML = data.hits.map((h, i) => {
+        const title = h.title || h.doc_id;
+        const snippet = h.text || "";
+        return `
+          <article class="hit${h.relevant ? " relevant" : ""}">
+            <div class="rank">${i + 1}</div>
+            <div>
+              <h2 class="hit-title">${escapeHtml(title)}</h2>
+              ${snippet ? `<p class="hit-snippet">${escapeHtml(snippet)}</p>` : ""}
+              <div class="hit-foot">
+                ${h.relevant ? '<span class="badge">Relevant</span>' : ""}
+                <span class="doc-id">${escapeHtml(h.doc_id)}</span>
+              </div>
+            </div>
+            <div class="score-box">
+              <span class="score">${Number(h.score).toFixed(3)}</span>
+              <span class="score-label">MaxSim</span>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    function escapeHtml(s) {
+      return String(s)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+    }
+
+    async function runSearch({ qid, text }) {
+      const btn = document.getElementById("search-btn");
+      btn.disabled = true;
+      const query = text ?? document.getElementById("query-input").value;
+      activeQid = qid || null;
+      renderSamples();
+      document.getElementById("empty-state").hidden = false;
+      document.getElementById("empty-state").textContent = qid
+        ? "Ranking documents…"
+        : "Encoding query and ranking documents…";
+      document.getElementById("results-body").hidden = true;
+      try {
+        const data = await api("/api/search", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            dataset: active,
+            qid: qid || null,
+            query: qid ? null : query,
+            top_k: 10,
+          }),
+        });
+        renderResults(data);
+      } catch (err) {
+        document.getElementById("empty-state").hidden = true;
+        document.getElementById("results-body").hidden = false;
+        document.getElementById("query-line").textContent = "";
+        document.getElementById("stats").innerHTML = "";
+        document.getElementById("hits").innerHTML =
+          `<p class="error">${escapeHtml(err.message)}</p>`;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    document.getElementById("search-btn").onclick = () => runSearch({});
+    document.getElementById("query-input").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") runSearch({});
+    });
+
+    (async () => {
+      const payload = await api("/api/datasets");
+      datasets = payload.datasets;
+      active = datasets.find((d) => d.default)?.id || datasets[0].id;
+      renderTabs();
+      renderSamples();
+      updateDatasetCopy();
+    })();
+  </script>
+</body>
+</html>

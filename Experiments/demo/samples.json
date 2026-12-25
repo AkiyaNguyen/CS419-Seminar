@@ -1,0 +1,79 @@
+{
+  "default_dataset": "scifact",
+  "datasets": {
+    "scifact": {
+      "title": "SciFact",
+      "blurb_en": "Scientific claim verification — short biomedical queries over research abstracts.",
+      "blurb_vi": "Kiểm chứng khẳng định khoa học — câu hỏi y sinh ngắn trên tóm tắt bài báo.",
+      "samples": [
+        {
+          "qid": "1379",
+          "label_en": "Birth weight → breast cancer risk",
+          "label_vi": "Cân nặng lúc sinh và nguy cơ ung thư vú",
+          "why": "All 4 judged relevant docs appear in the top 10."
+        },
+        {
+          "qid": "179",
+          "label_en": "Higher birth weight linked to breast cancer",
+          "label_vi": "Sinh nặng hơn gắn với ung thư vú",
+          "why": "Paraphrase of the same claim; strong top-10 recall on bundle."
+        },
+        {
+          "qid": "971",
+          "label_en": "HPV screening vs Pap cytology",
+          "label_vi": "Sàng lọc HPV so với tế bào học Pap",
+          "why": "Clear clinical topic; 4/4 relevant in top 10."
+        },
+        {
+          "qid": "275",
+          "label_en": "PI3K + MEK inhibitors for KRAS tumors",
+          "label_vi": "Ức chế PI3K và MEK cho khối u KRAS",
+          "why": "Oncology combo therapy; 3/3 relevant in top 10."
+        },
+        {
+          "qid": "1029",
+          "label_en": "IL-2 resistance in regulatory T cells",
+          "label_vi": "Kháng IL-2 ở tế bào T điều hòa",
+          "why": "Immunology mechanism; 3/3 relevant in top 10."
+        }
+      ]
+    },
+    "nfcorpus": {
+      "title": "NFCorpus",
+      "blurb_en": "Nutrition and health from medical articles — mix of specific and short queries.",
+      "blurb_vi": "Dinh dưỡng và sức khỏe từ bài y khoa — có cả câu dài và từ khóa ngắn.",
+      "samples": [
+        {
+          "qid": "PLAIN-2530",
+          "label_en": "Adenovirus 36 and childhood obesity",
+          "label_vi": "Adenovirus 36 và béo phì ở trẻ",
+          "why": "10 relevant hits in top 10 (infectobesity topic)."
+        },
+        {
+          "qid": "PLAIN-2560",
+          "label_en": "Childhood constipation and cow’s milk",
+          "label_vi": "Táo bón ở trẻ và sữa bò",
+          "why": "10/21 relevant in top 10; easy to understand for audiences."
+        },
+        {
+          "qid": "PLAIN-1983",
+          "label_en": "Rapamycin",
+          "label_vi": "Rapamycin (sirolimus)",
+          "why": "Short drug name; 10/32 relevant in top 10."
+        },
+        {
+          "qid": "PLAIN-1837",
+          "label_en": "Pesticides",
+          "label_vi": "Thuốc trừ sâu",
+          "why": "Single-word query still retrieves on-topic nutrition papers."
+        },
+        {
+          "qid": "PLAIN-1741",
+          "label_en": "Nuts",
+          "label_vi": "Hạt (nuts)",
+          "why": "Very short query; demonstrates lexical sparse retrieval."
+        }
+      ]
+    }
+  }
+}
